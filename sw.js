@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hillstate-sunhwa-pro-v2';
+const CACHE_NAME = 'hillstate-sunhwa-pro-v4';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon.svg'];
 
 self.addEventListener('install', (e) => {
