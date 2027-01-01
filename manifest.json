@@ -1,0 +1,24 @@
+{
+  "name": "힐스테이트 선화 더와이즈 · 프로 중개 앱",
+  "short_name": "선화힐스테이트",
+  "description": "대전역해와달부동산 전용 힐스테이트 선화 더와이즈 실거래가·매물장·사전점검·브리핑·쇼츠 통합 앱",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
