@@ -7041,20 +7041,66 @@ async function generateAiTtsVoice(force){
  try{
   let arrayBuf=null;
   if(provider==='google'){
+   const normalizeChirpText=(raw)=>{
+    const rawLines=String(raw||'').split(/\r?\n/);
+    const out=[];
+    for(const rawLine of rawLines){
+     const trimmed=rawLine.trim();
+     if(!trimmed){
+      if(out.length&&out[out.length-1]!=='__PAUSE__')out.push('__PAUSE__');
+      continue;
+     }
+     // 두 칸 이상 띄어쓰기는 성우 한 박자 쉬어가기(쉼표/문장 끊기)로 변환
+     const pauseMarked=trimmed.replace(/[ \t]{2,}/g,', ');
+     const parts=pauseMarked.split(/(?<=[.!?])\s+/);
+     for(let seg of parts){
+      seg=seg.trim();
+      if(!seg)continue;
+      while(seg.length>48){
+       let cut=seg.lastIndexOf(',',48);
+       if(cut<16)cut=seg.lastIndexOf('·',48);
+       if(cut<16)cut=seg.lastIndexOf(' ',48);
+       if(cut<16)cut=44;
+       let head=seg.slice(0,cut).replace(/[,·\s]+$/,'').trim();
+       if(head&&!/[.!?]$/.test(head))head+='.';
+       if(head)out.push(head);
+       seg=seg.slice(cut).replace(/^[,·\s]+/,'').trim();
+      }
+      if(seg){
+       if(!/[.!?]$/.test(seg))seg+='.';
+       out.push(seg);
+      }
+     }
+    }
+    return out.map(x=>x==='__PAUSE__'?'...':x).join('\n\n');
+   };
+   const buildSsmlWithPause=(raw)=>{
+    const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const lines=String(raw||'').split(/\r?\n/);
+    const chunks=lines.map(l=>{
+     const t=l.trim();
+     if(!t)return '<break time="650ms"/>';
+     return esc(t).replace(/[ \t]{2,}/g,'<break time="350ms"/>');
+    });
+    return '<speak>'+chunks.join('<break time="450ms"/>')+'</speak>';
+   };
+   const isChirp=/Chirp3/i.test(speaker||'');
+   const safeScript=normalizeChirpText(script);
+   const inputPayload=isChirp?{text:safeScript}:{ssml:buildSsmlWithPause(script)};
    const gUrl='https://texttospeech.googleapis.com/v1/text:synthesize?key='+encodeURIComponent(apiKey);
    const audioCfg={audioEncoding:'MP3'};
    if(speed&&speed!==1)audioCfg.speakingRate=speed;
    let res=await fetch(gUrl,{
     method:'POST',
     headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({input:{text:script},voice:{languageCode:'ko-KR',name:speaker},audioConfig:audioCfg})
+    body:JSON.stringify({input:inputPayload,voice:{languageCode:'ko-KR',name:speaker},audioConfig:audioCfg})
    });
    let data=await res.json().catch(()=>({}));
-   if(!res.ok&&audioCfg.speakingRate&&res.status===400){
+   if(!res.ok&&res.status===400){
     res=await fetch(gUrl,{
      method:'POST',
      headers:{'Content-Type':'application/json'},
-     body:JSON.stringify({input:{text:script},voice:{languageCode:'ko-KR',name:speaker},audioConfig:{audioEncoding:'MP3'}})
+     body:JSON.stringify({input:{text:safeScript},voice:{languageCode:'ko-KR',name:speaker},audioConfig:{audioEncoding:'MP3'}})
     });
     data=await res.json().catch(()=>({}));
    }
